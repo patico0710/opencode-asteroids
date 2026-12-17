@@ -61,19 +61,25 @@ class Bullet {
 const RADII  = [0, 16, 30, 50];   // por tamaño 1, 2, 3
 const SPEEDS = [0, 85, 55, 32];   // velocidad base por tamaño
 const POINTS = [0, 100, 50, 20];  // puntos por tamaño
+const FUGAZ_SPEED_MULT = 2.5;     // multiplicador de velocidad de la Estrella Fugaz
+const FUGAZ_TTL = 6;              // segundos que dura la Estrella Fugaz
+const FUGAZ_POINTS = 200;         // puntos al destruir una Estrella Fugaz
 
 class Asteroid {
-  constructor(x, y, size = 3) {
+  constructor(x, y, size = 3, fugaz = false, angle = null) {
     this.x    = x;
     this.y    = y;
     this.size = size;
     this.radius = RADII[size];
     this.dead = false;
+    this.fugaz = fugaz;
+    this.ttl = fugaz ? FUGAZ_TTL : Infinity;
 
-    const angle = rand(0, Math.PI * 2);
-    const speed = SPEEDS[size] + rand(-15, 15);
-    this.vx = Math.cos(angle) * speed;
-    this.vy = Math.sin(angle) * speed;
+    const dir = angle === null ? rand(0, Math.PI * 2) : angle;
+    const baseSpeed = SPEEDS[size] + rand(-15, 15);
+    const speed = fugaz ? baseSpeed * FUGAZ_SPEED_MULT : baseSpeed;
+    this.vx = Math.cos(dir) * speed;
+    this.vy = Math.sin(dir) * speed;
     this.rotSpeed = rand(-1.2, 1.2);
     this.rot = rand(0, Math.PI * 2);
 
@@ -91,10 +97,14 @@ class Asteroid {
     this.x   = wrap(this.x + this.vx * dt, W);
     this.y   = wrap(this.y + this.vy * dt, H);
     this.rot += this.rotSpeed * dt;
+    if (this.fugaz) {
+      this.ttl -= dt;
+      if (this.ttl <= 0) this.dead = true;
+    }
   }
 
   split() {
-    if (this.size <= 1) return [];
+    if (this.fugaz || this.size <= 1) return [];
     return [
       new Asteroid(this.x, this.y, this.size - 1),
       new Asteroid(this.x, this.y, this.size - 1),
@@ -102,6 +112,7 @@ class Asteroid {
   }
 
   draw() {
+    if (this.fugaz) { this.drawFugaz(); return; }
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.rot);
@@ -113,6 +124,43 @@ class Asteroid {
     for (let i = 1; i < this.verts.length; i++)
       ctx.lineTo(this.verts[i][0], this.verts[i][1]);
     ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawFugaz() {
+    // Parpadeo en el último segundo antes de desaparecer
+    if (this.ttl < 1 && Math.floor(this.ttl * 10) % 2 === 0) return;
+
+    const speed = Math.hypot(this.vx, this.vy) || 1;
+    const ux = this.vx / speed;
+    const uy = this.vy / speed;
+
+    // Estela
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 210, 77, 0.5)';
+    ctx.lineWidth   = 3;
+    ctx.lineCap     = 'round';
+    ctx.beginPath();
+    ctx.moveTo(this.x, this.y);
+    ctx.lineTo(this.x - ux * 36, this.y - uy * 36);
+    ctx.stroke();
+    ctx.restore();
+
+    // Cuerpo irregular amarillo-naranja
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.rot);
+    ctx.strokeStyle = '#ffd24d';
+    ctx.fillStyle   = 'rgba(255, 210, 77, 0.25)';
+    ctx.lineWidth   = 2;
+    ctx.lineJoin    = 'round';
+    ctx.beginPath();
+    ctx.moveTo(this.verts[0][0], this.verts[0][1]);
+    for (let i = 1; i < this.verts.length; i++)
+      ctx.lineTo(this.verts[i][0], this.verts[i][1]);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
     ctx.restore();
   }
@@ -308,7 +356,7 @@ class PowerUp {
 let ship, bullets, asteroids, particles, powerUps;
 let score, lives, level;
 let state;      // 'playing' | 'dead' | 'gameover'
-let deadTimer, powerUpTimer;
+let deadTimer, powerUpTimer, fugazTimer;
 
 function spawnAsteroids(count) {
   const SAFE_DIST = 130;
@@ -332,6 +380,28 @@ function spawnPowerUp(type = 'speed') {
   powerUps.push(new PowerUp(x, y, type));
 }
 
+function spawnFugaz() {
+  // Solo una Estrella Fugaz activa a la vez
+  if (asteroids.some(a => a.fugaz)) return;
+
+  const size = randInt(1, 2);
+  let x, y, dir;
+  do {
+    const edge = randInt(0, 3);
+    if (edge === 0) {        // borde izquierdo → derecha
+      x = 0; y = rand(0, H); dir = rand(-0.6, 0.6);
+    } else if (edge === 1) { // borde derecho → izquierda
+      x = W; y = rand(0, H); dir = Math.PI + rand(-0.6, 0.6);
+    } else if (edge === 2) { // borde superior → abajo
+      x = rand(0, W); y = 0; dir = Math.PI / 2 + rand(-0.6, 0.6);
+    } else {                 // borde inferior → arriba
+      x = rand(0, W); y = H; dir = -Math.PI / 2 + rand(-0.6, 0.6);
+    }
+  } while (Math.hypot(x - ship.x, y - ship.y) < 120);
+
+  asteroids.push(new Asteroid(x, y, size, true, dir));
+}
+
 function initGame() {
   ship          = new Ship();
   bullets   = [];
@@ -343,6 +413,7 @@ function initGame() {
   level  = 1;
   state  = 'playing';
   powerUpTimer = 8; // primer power-up a los 8 s
+  fugazTimer   = rand(10, 16); // primera Estrella Fugaz
   spawnAsteroids(4);
 }
 
@@ -351,6 +422,7 @@ function nextLevel() {
   bullets   = [];
   particles = [];
   powerUps  = [];
+  asteroids = asteroids.filter(a => !a.fugaz);
   ship.reset();
   spawnAsteroids(3 + level);
 }
@@ -385,6 +457,7 @@ function update(dt) {
     particles.forEach(p => p.update(dt));
     particles = particles.filter(p => !p.dead);
     asteroids.forEach(a => a.update(dt));
+    asteroids = asteroids.filter(a => !a.dead);
     if (deadTimer <= 0) { state = 'playing'; ship.reset(); }
     return;
   }
@@ -407,6 +480,13 @@ function update(dt) {
     powerUpTimer = rand(15, 25);
   }
 
+  // Aparición periódica de la Estrella Fugaz
+  fugazTimer -= dt;
+  if (fugazTimer <= 0) {
+    spawnFugaz();
+    fugazTimer = rand(12, 20);
+  }
+
   bullets   = bullets.filter(b => !b.dead);
   particles = particles.filter(p => !p.dead);
   powerUps  = powerUps.filter(p => !p.dead);
@@ -418,7 +498,7 @@ function update(dt) {
       if (!a.dead && !b.dead && dist(b, a) < a.radius) {
         b.dead = true;
         a.dead = true;
-        score += POINTS[a.size];
+        score += a.fugaz ? FUGAZ_POINTS : POINTS[a.size];
         explode(a.x, a.y, a.size * 5);
         newAsteroids.push(...a.split());
       }
@@ -448,8 +528,8 @@ function update(dt) {
   }
   powerUps = powerUps.filter(p => !p.dead);
 
-  // Nivel completado
-  if (asteroids.length === 0) nextLevel();
+  // Nivel completado (las Estrellas Fugaces no cuentan)
+  if (asteroids.every(a => a.fugaz)) nextLevel();
 }
 
 // ── Draw ──────────────────────────────────────────────────────────────────────
