@@ -4,7 +4,7 @@ Clon del clásico arcade **Asteroids** implementado en canvas HTML5 puro, sin de
 
 ## Descripción
 
-Nave espacial en un campo de asteroides con envolvimiento de bordes (el espacio es toroidal). Destruye asteroides para sumar puntos: los grandes se parten en medianos, los medianos en pequeños. Incluye power-ups especiales y tipos de asteroides únicos como la estrella fugaz.
+Nave espacial en un campo de asteroides con envolvimiento de bordes (el espacio es toroidal). Destruye asteroides para sumar puntos: los grandes se parten en medianos, los medianos en pequeños. Incluye power-ups especiales, tipos de asteroides únicos como la estrella fugaz y un OVNI enemigo que dispara proyectiles.
 
 ## Tecnologías
 
@@ -32,11 +32,13 @@ Luego visita `http://localhost:3000`.
 
 ## Puntuación
 
-| Asteroide | Puntos |
-| --------- | ------ |
-| Grande    | 20     |
-| Mediano   | 50     |
-| Pequeño   | 100    |
+| Blanco            | Puntos |
+| ----------------- | ------ |
+| Asteroide grande  | 20     |
+| Asteroide mediano | 50     |
+| Asteroide pequeño | 100    |
+| Estrella Fugaz    | 200    |
+| OVNI enemigo      | 150    |
 
 ## Características
 
@@ -44,4 +46,6 @@ Luego visita `http://localhost:3000`.
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
 - Power-up **Velocidad**: diamante cian que aparece periódicamente; al recogerlo la nave se mueve el doble de rápido durante 5 segundos (indicado en el HUD)
+- Power-up **Escudo**: diamante verde que aparece periódicamente (elegido al azar junto con Velocidad); al recogerlo rodea la nave con un anillo verde durante 8 segundos y bloquea los proyectiles enemigos (indicado en el HUD). No protege contra asteroides ni contra la Estrella Fugaz
 - Asteroide especial **Estrella Fugaz**: aparece desde un borde, se mueve mucho más rápido que los asteroides normales y desaparece tras unos segundos; al destruirlo otorga puntos extra
+- **OVNI enemigo**: platillo rojo que cruza la pantalla y dispara proyectiles rojos apuntando a la nave; puede destruirse con un disparo para sumar 150 puntos. Solo hay un OVNI activo a la vez
