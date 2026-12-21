@@ -44,4 +44,5 @@ Luego visita `http://localhost:3000`.
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
 - Power-up **Velocidad**: diamante cian que aparece periódicamente; al recogerlo la nave se mueve el doble de rápido durante 5 segundos (indicado en el HUD)
+- Power-up **Triple Shot**: diamante magenta que aparece periódicamente; al recogerlo la nave dispara una ráfaga de 3 balas en línea recta durante 5 segundos (indicado en el HUD)
 - Asteroide especial **Estrella Fugaz**: aparece desde un borde, se mueve mucho más rápido que los asteroides normales y desaparece tras unos segundos; al destruirlo otorga puntos extra
