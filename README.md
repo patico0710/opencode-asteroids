@@ -24,11 +24,22 @@ Luego visita `http://localhost:3000`.
 
 ## Controles
 
-| Tecla     | Acción     |
-| --------- | ---------- |
-| `←` `→`   | Rotar nave |
-| `↑`       | Propulsar  |
-| `Espacio` | Disparar   |
+| Tecla       | Acción                  |
+| ----------- | ----------------------- |
+| `←` `→`     | Rotar nave              |
+| `↑`         | Propulsar               |
+| `Espacio`   | Disparar                |
+| `1` `2` `3` | Cambiar skin de la nave |
+
+## Skins
+
+La apariencia de la nave se puede cambiar en cualquier momento con las teclas `1`, `2` y `3`:
+
+- **Clásica** — silueta original en blanco.
+- **Interceptor** — perfil de dardo en verde menta con doble propulsor.
+- **Cometa** — alas en flecha y cola partida en rosa.
+
+La skin elegida se guarda en el navegador y se mantiene entre partidas. El cambio es solo visual: no afecta el tamaño, la colisión ni el disparo.
 
 ## Puntuación
 
