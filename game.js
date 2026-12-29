@@ -121,10 +121,36 @@ const SHIP_SKINS = [
       ctx.restore();
     }
   },
+  {
+    // Nave morada: el doble de grande que la clásica y otorga el doble de puntos.
+    id: 'morada',
+    name: 'Morada',
+    scale: 2,
+    scoreMultiplier: 2,
+    thrusters: [{ x: -8, y: 0, size: 1 }],
+    draw(ctx) {
+      ctx.strokeStyle = '#b56bff';
+      ctx.beginPath();
+      ctx.moveTo( 20,  0);
+      ctx.lineTo(-12, -9);
+      ctx.lineTo( -7,  0);
+      ctx.lineTo(-12,  9);
+      ctx.closePath();
+      ctx.stroke();
+    }
+  },
 ];
 
 let currentSkinIndex = 0;
 let currentSkin = SHIP_SKINS[0];
+
+function currentSkinScale() {
+  return currentSkin.scale || 1;
+}
+
+function currentScoreMultiplier() {
+  return currentSkin.scoreMultiplier || 1;
+}
 
 function drawSkinShape(skin, scale = 1, lineWidth = 1.5) {
   ctx.save();
@@ -136,16 +162,19 @@ function drawSkinShape(skin, scale = 1, lineWidth = 1.5) {
   ctx.restore();
 }
 
-function drawThrusters(skin, boosting) {
+function drawThrusters(skin, boosting, scale = 1) {
   ctx.save();
   ctx.strokeStyle = boosting ? 'rgba(0,255,255,0.9)' : 'rgba(255,130,0,0.85)';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.5 * scale;
   ctx.lineCap = 'round';
   for (const t of skin.thrusters) {
+    const tx = t.x * scale;
+    const ty = t.y * scale;
+    const ts = t.size * scale;
     ctx.beginPath();
-    ctx.moveTo(t.x, t.y - 4 * t.size);
-    ctx.lineTo(t.x - rand(6, 14) * t.size, t.y);
-    ctx.lineTo(t.x, t.y + 4 * t.size);
+    ctx.moveTo(tx, ty - 4 * ts);
+    ctx.lineTo(tx - rand(6, 14) * ts, ty);
+    ctx.lineTo(tx, ty + 4 * ts);
     ctx.stroke();
   }
   ctx.restore();
@@ -411,11 +440,19 @@ class Enemy {
 // ── Escudo ───────────────────────────────────────────────────────────────────
 const SHIELD_RADIUS = 26;
 const SHIELD_COLOR  = '#7dff6b';
+
+// El escudo escala con el tamaño de la skin activa.
+function shieldRadius() {
+  return SHIELD_RADIUS * currentSkinScale();
+}
 const SHIELD_RGB    = '125,255,107';
 
 // ── Ship ──────────────────────────────────────────────────────────────────────
 class Ship {
   constructor() { this.reset(); }
+
+  // El radio de colisión escala con el tamaño de la skin activa.
+  get radius() { return 12 * currentSkinScale(); }
 
   reset() {
     this.x      = W / 2;
@@ -423,7 +460,6 @@ class Ship {
     this.angle  = -Math.PI / 2;
     this.vx     = 0;
     this.vy     = 0;
-    this.radius = 12;
     this.thrusting     = false;
     this.invincible    = 3;
     this.shootCooldown = 0;
@@ -464,12 +500,13 @@ class Ship {
   tryShoot() {
     if (this.shootCooldown > 0 || this.dead) return [];
     this.shootCooldown = 0.2;
-    const NOSE = 21;
+    const scale = currentSkinScale();
+    const NOSE = 21 * scale;
     const ox = this.x + Math.cos(this.angle) * NOSE;
     const oy = this.y + Math.sin(this.angle) * NOSE;
     if (this.tripleShot > 0) {
       // Ráfaga de 3 balas en la misma línea, escalonadas hacia atrás
-      const GAP = 22;
+      const GAP = 22 * scale;
       return [0, 1, 2].map(i => new Bullet(
         ox - Math.cos(this.angle) * GAP * i,
         oy - Math.sin(this.angle) * GAP * i,
@@ -486,6 +523,7 @@ class Ship {
 
     const boosting = this.speedBoost > 0;
     const triple   = this.tripleShot > 0;
+    const scale    = currentSkinScale();
 
     ctx.save();
     ctx.translate(this.x, this.y);
@@ -493,18 +531,18 @@ class Ship {
 
     if (triple) {
       ctx.shadowColor = '#e05cff';
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 12 * scale;
     } else if (boosting) {
       ctx.shadowColor = '#0ff';
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 12 * scale;
     }
-    drawSkinShape(currentSkin);
+    drawSkinShape(currentSkin, scale, 1.5 * scale);
     ctx.shadowBlur = 0;
     ctx.shadowColor = 'transparent';
 
     // Llama del propulsor
     if (this.thrusting && Math.random() > 0.35) {
-      drawThrusters(currentSkin, boosting);
+      drawThrusters(currentSkin, boosting, scale);
     }
 
     ctx.restore();
@@ -519,6 +557,8 @@ class Ship {
       ? 0.4 + 0.5 * Math.abs(Math.sin(this.shield * Math.PI * 6))
       : 0.9;
 
+    const R = shieldRadius();
+
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.globalAlpha = alpha;
@@ -527,14 +567,14 @@ class Ship {
     ctx.lineWidth   = 2;
 
     ctx.beginPath();
-    ctx.arc(0, 0, SHIELD_RADIUS * pulse, 0, Math.PI * 2);
+    ctx.arc(0, 0, R * pulse, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.globalAlpha = alpha * 0.4;
     ctx.lineWidth   = 1;
     ctx.beginPath();
-    ctx.arc(0, 0, SHIELD_RADIUS * pulse - 4, 0, Math.PI * 2);
+    ctx.arc(0, 0, R * pulse - 4, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
@@ -822,7 +862,7 @@ function update(dt) {
       if (!a.dead && !b.dead && dist(b, a) < a.radius) {
         b.dead = true;
         a.dead = true;
-        score += a.fugaz ? FUGAZ_POINTS : POINTS[a.size];
+        score += (a.fugaz ? FUGAZ_POINTS : POINTS[a.size]) * currentScoreMultiplier();
         explode(a.x, a.y, a.size * 5);
         newAsteroids.push(...a.split());
       }
@@ -837,7 +877,7 @@ function update(dt) {
       if (!e.dead && dist(b, e) < e.radius + b.radius) {
         b.dead = true;
         e.dead = true;
-        score += ENEMY_POINTS;
+        score += ENEMY_POINTS * currentScoreMultiplier();
         explode(e.x, e.y, 12, ENEMY_RGB);
         break;
       }
@@ -849,7 +889,7 @@ function update(dt) {
   for (const b of bullets) {
     if (b.dead || b.owner !== 'enemy') continue;
     const d = wrapDist(b, ship);
-    if (ship.shield > 0 && d < SHIELD_RADIUS + b.radius) {
+    if (ship.shield > 0 && d < shieldRadius() + b.radius) {
       b.dead = true;
       explode(b.x, b.y, 5, SHIELD_RGB);
     } else if (!ship.dead && ship.invincible <= 0 && d < ship.radius + b.radius) {
@@ -928,6 +968,12 @@ function drawHUD() {
     ctx.fillStyle = '#e05cff';
     ctx.textAlign = 'left';
     ctx.fillText(`TRIPLE SHOT  ${Math.max(0, ship.tripleShot).toFixed(1)}s`, 14, hudY);
+    hudY += 20;
+  }
+  if (currentScoreMultiplier() > 1) {
+    ctx.fillStyle = '#b56bff';
+    ctx.textAlign = 'left';
+    ctx.fillText(`PUNTOS x${currentScoreMultiplier()}`, 14, hudY);
   }
 
   ctx.fillStyle = 'rgba(255,255,255,0.45)';

@@ -29,17 +29,18 @@ Luego visita `http://localhost:3000`.
 | `←` `→`     | Rotar nave              |
 | `↑`         | Propulsar               |
 | `Espacio`   | Disparar                |
-| `1` `2` `3` | Cambiar skin de la nave |
+| `1` `2` `3` `4` | Cambiar skin de la nave |
 
 ## Skins
 
-La apariencia de la nave se puede cambiar en cualquier momento con las teclas `1`, `2` y `3`:
+La apariencia de la nave se puede cambiar en cualquier momento con las teclas `1`, `2`, `3` y `4`:
 
 - **Clásica** — silueta original en blanco.
 - **Interceptor** — perfil de dardo en verde menta con doble propulsor.
 - **Cometa** — alas en flecha y cola partida en rosa.
+- **Morada** — silueta clásica en color morado, el doble de grande que la original. Su radio de colisión también se duplica (incluido el escudo) y, mientras esté equipada, todos los puntos obtenidos se multiplican por 2 (indicado en el HUD como `PUNTOS x2`).
 
-La skin elegida se guarda en el navegador y se mantiene entre partidas. El cambio es solo visual: no afecta el tamaño, la colisión ni el disparo.
+La skin elegida se guarda en el navegador y se mantiene entre partidas. Las skins Clásica, Interceptor y Cometa son solo visuales (no afectan el tamaño, la colisión, el disparo ni el puntaje); la Morada sí modifica tamaño, colisión y puntaje.
 
 ## Puntuación
 
@@ -50,6 +51,8 @@ La skin elegida se guarda en el navegador y se mantiene entre partidas. El cambi
 | Asteroide pequeño | 100    |
 | Estrella Fugaz    | 200    |
 | OVNI enemigo      | 150    |
+
+Con la skin **Morada** equipada, todos los puntajes de la tabla se multiplican por 2.
 
 ## Características
 
